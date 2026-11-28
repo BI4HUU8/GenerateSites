@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Каталог товаров</title>
+  <style>
+    :root {
+      /* Базовый минимальный размер карточки */
+      --card-min-width: 240px;
+      --gap: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: #f4f5f7;
+      padding: 20px;
+      color: #222;
+    }
+
+    .catalog-container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* Панель управления размером */
+    .catalog-controls {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .catalog-controls span {
+      font-size: 14px;
+      color: #555;
+    }
+
+    .size-btn {
+      padding: 8px 14px;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .size-btn:hover {
+      background: #eee;
+    }
+
+    .size-btn.active {
+      background: #222;
+      color: #fff;
+      border-color: #222;
+    }
+
+    /* Адаптивная сетка */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width), 1fr));
+      gap: var(--gap);
+    }
+
+    /* Модификаторы размера сетки */
+    .products-grid.size-small {
+      --card-min-width: 180px;
+      --gap: 12px;
+    }
+
+    .products-grid.size-medium {
+      --card-min-width: 240px;
+      --gap: 20px;
+    }
+
+    .products-grid.size-large {
+      --card-min-width: 320px;
+      --gap: 24px;
+    }
+
+    /* Карточка товара */
+    .product-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+    }
+
+    .product-img-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1; /* Квадратное фото */
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f9f9f9;
+      margin-bottom: 12px;
+    }
+
+    .product-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .product-sku {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .product-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      line-height: 1.3;
+      /* Прижимаем цену к низу, если названия разной длины */
+      flex-grow: 1; 
+    }
+
+    .product-price {
+      font-size: 18px;
+      font-weight: 700;
+      color: #111;
+    }
+
+    /* Адаптация текста для мелких карточек */
+    .size-small .product-card { padding: 10px; }
+    .size-small .product-title { font-size: 14px; }
+    .size-small .product-price { font-size: 15px; }
+
+    /* Адаптив под мобильные экраны */
+    @media (max-width: 480px) {
+      .products-grid {
+        /* На узких экранах принудительно 2 или 1 колонка в зависимости от режима */
+        grid-template-columns: repeat(2, 1fr); 
+        gap: 10px;
+      }
+      .products-grid.size-large {
+        grid-template-columns: 1fr;
+      }
+      .size-btn[data-size="small"] {
+        display: none; /* На телефоне 3 колонки будут слишком мелкими */
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="catalog-container">
+  <!-- Переключатель размера -->
+  <div class="catalog-controls">
+    <span>Размер сетки:</span>
+    <button class="size-btn" data-size="small">Меньше</button>
+    <button class="size-btn active" data-size="medium">Стандарт</button>
+    <button class="size-btn" data-size="large">Больше</button>
+  </div>
+
+  <!-- Сетка товаров -->
+  <div class="products-grid size-medium" id="productsGrid">
+    
+    <!-- Карточка 1 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Кроссовки беговые">
+      </div>
+      <div class="product-sku">Арт: 10492</div>
+      <h3 class="product-title">Кроссовки беговые AirRun Pro</h3>
+      <div class="product-price">3 450 ₴</div>
+    </div>
+
+    <!-- Карточка 2 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Рюкзак городской">
+      </div>
+      <div class="product-sku">Арт: 88310</div>
+      <h3 class="product-title">Рюкзак городской водонепроницаемый 25L</h3>
+      <div class="product-price">1 890 ₴</div>
+    </div>
+
+    <!-- Карточка 3 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Термокружка">
+      </div>
+      <div class="product-sku">Арт: 55102</div>
+      <h3 class="product-title">Термокружка стальная 500 мл</h3>
+      <div class="product-price">650 ₴</div>
+    </div>
+
+    <!-- Карточка 4 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Наушники">
+      </div>
+      <div class="product-sku">Арт: 90214</div>
+      <h3 class="product-title">Беспроводные наушники TWS</h3>
+      <div class="product-price">2 100 ₴</div>
+    </div>
+
+    <!-- Карточка 1 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Кроссовки беговые">
+      </div>
+      <div class="product-sku">Арт: 10492</div>
+      <h3 class="product-title">Кроссовки беговые AirRun Pro</h3>
+      <div class="product-price">3 450 ₴</div>
+    </div>
+
+    <!-- Карточка 2 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Рюкзак городской">
+      </div>
+      <div class="product-sku">Арт: 88310</div>
+      <h3 class="product-title">Рюкзак городской водонепроницаемый 25L</h3>
+      <div class="product-price">1 890 ₴</div>
+    </div>
+
+    <!-- Карточка 3 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Термокружка">
+      </div>
+      <div class="product-sku">Арт: 55102</div>
+      <h3 class="product-title">Термокружка стальная 500 мл</h3>
+      <div class="product-price">650 ₴</div>
+    </div>
+
+    <!-- Карточка 4 -->
+    <div class="product-card">
+      <div class="product-img-wrap">
+        <img src="https://placehold.co" alt="Наушники">
+      </div>
+      <div class="product-sku">Арт: 90214</div>
+      <h3 class="product-title">Беспроводные наушники TWS</h3>
+      <div class="product-price">2 100 ₴</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const grid = document.getElementById('productsGrid');
+  const buttons = document.querySelectorAll('.size-btn');
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      // Убираем активный класс у всех кнопок
+      buttons.forEach(b => b.classList.remove('active'));
+      // Добавляем активный класс нажатой кнопке
+      btn.classList.add('active');
+
+      // Меняем класс у сетки
+      const size = btn.getAttribute('data-size');
+      grid.className = `products-grid size-${size}`;
+    });
+  });
+</script>
+
+</body>
+</html>
