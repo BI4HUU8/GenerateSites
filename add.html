@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Додати файли на сайт</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0b0f17; color: #e6edf3;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: #8b98a9; font-size: 14px; }
+  .card { background: #121926; border: 1px solid #223047; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; color: #9fb0c6; margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #2a3a55; background: #0b1220; color: #e6edf3; font-size: 14px; font-family: inherit; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 220px; }
+  #drop {
+    margin-top: 12px; padding: 28px 16px; text-align: center; cursor: pointer;
+    border: 2px dashed #2f4463; border-radius: 12px; color: #8b98a9; font-size: 14px;
+  }
+  #drop.hover { border-color: #f6821f; color: #f6821f; background: #161f2e; }
+  #list { margin-top: 12px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #9fb0c6; max-height: 180px; overflow: auto; }
+  #list div { padding: 2px 0; }
+  button {
+    margin-top: 16px; width: 100%; padding: 12px 16px; border: 0; border-radius: 8px;
+    background: #f6821f; color: #10151f; font-weight: 700; font-size: 15px; cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: progress; }
+  #out {
+    margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
+    background: #0b1220; border: 1px solid #2a3a55; display: none;
+  }
+  #out.ok { border-color: #1f7a4d; color: #7ee2a8; }
+  #out.err { border-color: #7a1f2b; color: #ff9aa8; }
+  .hint { font-size: 12px; color: #7c8aa0; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Додати файли на сайт</h1>
+  <p class="sub">Нові файли додаються до наявних — старі сторінки не видаляються.</p>
+
+  <form class="card" id="form">
+    <label for="endpoint">Адреса Worker (генератора)</label>
+    <input id="endpoint" placeholder="https://hello-world-bold-moon-2cd9.be4huu.workers.dev" required>
+
+    <label for="password">Пароль адміністратора</label>
+    <input id="password" type="password" placeholder="ADMIN_PASSWORD" required>
+
+    <label for="delete">Видалити файли (необов'язково)</label>
+    <input id="delete" placeholder="/old.html, /temp.css">
+
+    <div id="drop">
+      Перетягніть сюди файли або теку<br>
+      <span class="hint">або натисніть, щоб вибрати файли</span>
+    </div>
+    <input id="picker" type="file" multiple hidden>
+    <input id="folderPicker" type="file" webkitdirectory directory multiple hidden>
+    <div class="hint" style="margin-top:10px">
+      <a href="#" id="pickFolder" style="color:#f6821f">Вибрати всю теку</a> — так перший деплой не втратить наявні файли.
+    </div>
+
+    <div id="list"></div>
+
+    <button type="submit" id="btn">Опублікувати</button>
+    <div id="out"></div>
+  </form>
+</div>
+
+<script>
+const form = document.getElementById('form');
+const out = document.getElementById('out');
+const btn = document.getElementById('btn');
+const drop = document.getElementById('drop');
+const picker = document.getElementById('picker');
+const folderPicker = document.getElementById('folderPicker');
+const list = document.getElementById('list');
+
+const TEXT_EXT = ['html','htm','css','js','mjs','json','txt','xml','svg','md','csv','webmanifest','map'];
+let selected = []; // { path, file }
+
+const saved = JSON.parse(localStorage.getItem('genSettings') || '{}');
+if (saved.endpoint) document.getElementById('endpoint').value = saved.endpoint;
+if (saved.password) document.getElementById('password').value = saved.password;
+
+function render() {
+  list.innerHTML = selected.map(f => '<div>' + f.path + '</div>').join('');
+  btn.textContent = selected.length ? 'Опублікувати (' + selected.length + ' файлів)' : 'Опублікувати';
+}
+
+function addFiles(files) {
+  for (const file of files) {
+    const rel = file.webkitRelativePath || file.name;
+    // прибираємо кореневу теку, якщо вона є
+    const parts = rel.split('/');
+    const path = '/' + (parts.length > 1 ? parts.slice(1).join('/') : rel);
+    if (!selected.some(s => s.path === path)) selected.push({ path, file });
+  }
+  render();
+}
+
+drop.addEventListener('click', () => picker.click());
+document.getElementById('pickFolder').addEventListener('click', (e) => { e.preventDefault(); folderPicker.click(); });
+picker.addEventListener('change', () => addFiles(picker.files));
+folderPicker.addEventListener('change', () => addFiles(folderPicker.files));
+
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('hover'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('hover'); }));
+drop.addEventListener('drop', async (e) => {
+  const items = e.dataTransfer.items;
+  if (items && items.length && items[0].webkitGetAsEntry) {
+    const files = [];
+    const walk = async (entry, prefix) => {
+      if (entry.isFile) {
+        const file = await new Promise((res, rej) => entry.file(res, rej));
+        Object.defineProperty(file, 'webkitRelativePath', { value: prefix + entry.name });
+        files.push(file);
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const entries = await new Promise((res) => reader.readEntries(res, () => res([])));
+        for (const child of entries) await walk(child, prefix + entry.name + '/');
+      }
+    };
+    for (const item of items) {
+      const entry = item.webkitGetAsEntry();
+      if (entry) await walk(entry, '');
+    }
+    addFiles(files);
+  } else {
+    addFiles(e.dataTransfer.files);
+  }
+});
+
+function readFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    if (TEXT_EXT.includes(ext)) {
+      reader.onload = () => resolve(reader.result);
+      reader.readAsText(file);
+    } else {
+      reader.onload = () => resolve({ base64: String(reader.result).split(',')[1] || '' });
+      reader.readAsDataURL(file);
+    }
+  });
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  out.style.display = 'none';
+  out.className = '';
+
+  const endpoint = document.getElementById('endpoint').value.trim().replace(/\/+$/, '');
+  const password = document.getElementById('password').value;
+  const del = document.getElementById('delete').value.split(',').map(s => s.trim()).filter(Boolean);
+
+  if (!selected.length && !del.length) {
+    out.style.display = 'block'; out.className = 'err';
+    out.textContent = 'Виберіть файли для завантаження.';
+    return;
+  }
+
+  localStorage.setItem('genSettings', JSON.stringify({ endpoint, password }));
+
+  btn.disabled = true;
+  btn.textContent = 'Публікую…';
+  try {
+    const files = {};
+    for (const item of selected) files[item.path] = await readFile(item.file);
+
+    const payload = { files };
+    if (del.length) payload.delete = del;
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': password },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    out.style.display = 'block';
+    if (res.ok && data.ok) {
+      out.className = 'ok';
+      out.textContent =
+        'Готово ✅\n' +
+        'Додано: ' + (data.added || []).join(', ') + '\n' +
+        (data.deleted && data.deleted.length ? 'Видалено: ' + data.deleted.join(', ') + '\n' : '') +
+        'Усього файлів на сайті: ' + data.totalFiles + '\n' +
+        (data.url ? 'Деплой: ' + data.url : '');
+      selected = [];
+      render();
+    } else {
+      out.className = 'err';
+      out.textContent = 'Помилка ❌\n' + JSON.stringify(data, null, 2);
+    }
+  } catch (err) {
+    out.style.display = 'block';
+    out.className = 'err';
+    out.textContent = 'Мережева помилка: ' + err.message;
+  } finally {
+    btn.disabled = false;
+    render();
+  }
+});
+</script>
+</body>
+</html>
