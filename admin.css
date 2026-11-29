@@ -19,6 +19,10 @@ h1 { margin-bottom: 8px; }
     margin-bottom: 20px;
     box-shadow: 0 4px 16px rgba(27, 38, 70, .05);
 }
+.admin-nav {
+    padding: 8px 8px 8px 0;
+    border: 1px solid #cbd1df;
+}
 .intro { margin-bottom: 20px; }
 .intro p { margin-bottom: 0; color: #596174; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
