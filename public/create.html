@@ -1,46 +1,533 @@
-<form id="f">
-  <input name="title" placeholder="Назва" required>
-  <input name="sku" placeholder="SKU">
-  <input name="gtin" placeholder="GTIN">
-  <input name="base_price" type="number" step="0.01" value="0">
-  <input name="quantity" type="number" value="0">
-  <button>Створити</button>
-</form>
-<pre id="out"></pre>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Додавання товару</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #ef4444;
+      --success: #16a34a;
+    }
 
-<script>
-document.getElementById("f").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const f = new FormData(e.target);
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
 
-  const payload = {
-    title: f.get("title"),
-    sku: f.get("sku") || null,
-    gtin: f.get("gtin") || null,
-    brand: null,
-    category: { id: "cat_21", name: "Загальна", path: [] },
-    description: { short: "", full: "" },
-    pricing: {
-      base_price: Number(f.get("base_price") || 0),
-      sale_price: null, cost_price: null, tax_rate: 0,
-    },
-    inventory: {
-      status: "in_stock",
-      quantity: Number(f.get("quantity") || 0),
-      track_quantity: true,
-      allow_backorder: false,
-    },
-    shipping: { weight_grams: 0, dimensions_cm: { length: 0, width: 0, height: 0 } },
-    media: { main_image: null, gallery: [] },
-    attributes: {}, variants: [], tags: [],
-    is_active: true,
-  };
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      gap: 24px;
+    }
 
-  const res = await fetch("/api/products", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  document.getElementById("out").textContent = res.status + " " + (await res.text());
-});
-</script>
+    .header, .admin-nav { grid-column: 1 / -1; }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .header h1 { font-size: 1.5rem; }
+    .admin-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: -8px; }
+    .admin-nav a {
+      color: var(--text);
+      text-decoration: none;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card);
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 4px; }
+    .hint { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .checkbox-group input { width: auto; }
+    .checkbox-group label { margin: 0; cursor: pointer; }
+
+    .dynamic-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+    .variant-box {
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 12px; font-size: 1rem; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-danger { background: transparent; color: var(--danger); padding: 6px 10px; }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .sticky-panel { position: sticky; top: 24px; }
+    pre {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      max-height: 600px;
+      margin-top: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #responseStatus.success { color: var(--success); }
+    #responseStatus.error { color: var(--danger); }
+
+    @media (max-width: 960px) {
+      .container { grid-template-columns: 1fr; }
+      .sticky-panel { position: static; }
+    }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>Генератор сайту</h1>
+    </header>
+    <nav class="admin-nav" aria-label="Адміністративне меню">
+      <a href="cards.html">Cards</a>
+      <a href="create.html">Create</a>
+      <a href="convert.html">Convert</a>
+      <a href="index.html">Index</a>
+      <a href="admin2.html">admin2</a>
+    </nav>
+
+    <form id="productForm">
+      <div class="card">
+        <h2>1. Основна інформація</h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="title">Назва товару (title) *</label>
+            <input type="text" id="title" required placeholder="Напр.: Базова бавовняна футболка">
+          </div>
+          <div class="form-group">
+            <label for="slug">URL-слаг (slug) *</label>
+            <input type="text" id="slug" required placeholder="Генерується автоматично">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="id">ID товару</label>
+            <input type="text" id="id" placeholder="prod_1001">
+          </div>
+          <div class="form-group">
+            <label for="sku">Артикул (SKU) *</label>
+            <input type="text" id="sku" required placeholder="TSH-COT-BLK-M">
+          </div>
+          <div class="form-group">
+            <label for="gtin">Штрихкод (GTIN / EAN)</label>
+            <input type="text" id="gtin" placeholder="4820000123456">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="brand">Бренд (brand)</label>
+            <input type="text" id="brand" placeholder="LocalBrand">
+          </div>
+          <div class="form-group">
+            <label for="categoryPath">Категорія (через кому для ієрархії)</label>
+            <input type="text" id="categoryPath" placeholder="Одяг та взуття, Чоловічий одяг, Футболки">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="descShort">Короткий опис (short)</label>
+          <input type="text" id="descShort" placeholder="Щільна футболка вільного крою зі 100% бавовни.">
+        </div>
+        <div class="form-group">
+          <label for="descFull">Повний опис (full)</label>
+          <textarea id="descFull" placeholder="Детальний опис, особливості догляду, склад..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Ціни та складський облік</h2>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="basePrice">Базова ціна *</label>
+            <input type="number" step="0.01" min="0" id="basePrice" required value="0">
+          </div>
+          <div class="form-group">
+            <label for="salePrice">Акційна ціна</label>
+            <input type="number" step="0.01" min="0" id="salePrice" placeholder="720.00">
+          </div>
+          <div class="form-group">
+            <label for="costPrice">Собівартість</label>
+            <input type="number" step="0.01" min="0" id="costPrice" placeholder="350.00">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="invStatus">Статус наявності</label>
+            <select id="invStatus">
+              <option value="in_stock">В наявності (in_stock)</option>
+              <option value="out_of_stock">Немає в наявності (out_of_stock)</option>
+              <option value="preorder">Передзамовлення (preorder)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="invQty">Кількість на складі</label>
+            <input type="number" min="0" id="invQty" value="0">
+          </div>
+          <div class="form-group">
+            <label for="taxRate">Податок (%)</label>
+            <input type="number" step="0.01" min="0" id="taxRate" value="0">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="checkbox-group">
+            <input type="checkbox" id="trackQty" checked>
+            <label for="trackQty">Відстежувати залишки</label>
+          </div>
+          <div class="checkbox-group">
+            <input type="checkbox" id="allowBackorder">
+            <label for="allowBackorder">Дозволити замовлення при 0 залишку</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Логістика та медіафайли</h2>
+        <div class="grid-4">
+          <div class="form-group">
+            <label for="weight">Вага (грами)</label>
+            <input type="number" min="0" id="weight" value="0">
+          </div>
+          <div class="form-group">
+            <label for="dimL">Довжина (см)</label>
+            <input type="number" step="0.01" min="0" id="dimL" value="0">
+          </div>
+          <div class="form-group">
+            <label for="dimW">Ширина (см)</label>
+            <input type="number" step="0.01" min="0" id="dimW" value="0">
+          </div>
+          <div class="form-group">
+            <label for="dimH">Висота (см)</label>
+            <input type="number" step="0.01" min="0" id="dimH" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="mainImage">Головне фото (URL)</label>
+          <input type="url" id="mainImage" placeholder="https://example.com/image.jpg">
+        </div>
+        <div class="form-group">
+          <label for="galleryImages">Додаткові фото (кожне з нового рядка)</label>
+          <textarea id="galleryImages" placeholder="https://example.com/image-2.jpg"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Характеристики товару</h2>
+        <div id="attributesContainer">
+          <div class="dynamic-row">
+            <input type="text" placeholder="Ключ (напр. color)" value="color" class="attr-key">
+            <input type="text" placeholder="Значення (напр. Чорний)" class="attr-val">
+            <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">✕</button>
+          </div>
+          <div class="dynamic-row">
+            <input type="text" placeholder="Ключ (напр. material)" value="material" class="attr-key">
+            <input type="text" placeholder="Значення (напр. 100% бавовна)" class="attr-val">
+            <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">✕</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="addAttributeRow()">+ Додати характеристику</button>
+      </div>
+
+      <div class="card">
+        <h2>5. Варіанти товару</h2>
+        <div id="variantsContainer"></div>
+        <button type="button" class="btn btn-outline" onclick="addVariantRow()">+ Додати варіант</button>
+      </div>
+
+      <div class="card">
+        <h2>6. Теги та публікація</h2>
+        <div class="form-group">
+          <label for="tags">Теги (через кому)</label>
+          <input type="text" id="tags" placeholder="база, бавовна, новинка">
+        </div>
+        <div class="checkbox-group">
+          <input type="checkbox" id="isActive" checked>
+          <label for="isActive">Товар активний (відображається в каталозі)</label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="submitBtn">Створити товар</button>
+    </form>
+
+    <aside>
+      <div class="card sticky-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <h2 style="border:none;margin:0;padding:0;">Готовий JSON</h2>
+          <button type="button" class="btn btn-outline" id="copyBtn" onclick="copyJSON()">Копіювати</button>
+        </div>
+        <p class="hint">Форма передає дані товару на <code>/api/products</code>.</p>
+        <p class="hint" id="responseStatus"></p>
+        <pre id="jsonOutput">{
+  "status": "Очікування даних форми..."
+}</pre>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    document.getElementById('id').value = 'prod_' + Math.floor(1000 + Math.random() * 9000);
+
+    const cyrToLat = {
+      'а':'a','б':'b','в':'v','г':'h','ґ':'g','д':'d','е':'e','є':'ye','ж':'zh','з':'z',
+      'и':'y','і':'i','ї':'yi','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p',
+      'р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch',
+      'ь':'','ю':'yu','я':'ya'
+    };
+
+    document.getElementById('title').addEventListener('input', function(e) {
+      const slug = e.target.value.toLowerCase().split('').map(char => cyrToLat[char] || char).join('')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      document.getElementById('slug').value = slug;
+    });
+
+    function addAttributeRow() {
+      const div = document.createElement('div');
+      div.className = 'dynamic-row';
+      div.innerHTML = `
+        <input type="text" placeholder="Ключ" class="attr-key">
+        <input type="text" placeholder="Значення" class="attr-val">
+        <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">✕</button>
+      `;
+      document.getElementById('attributesContainer').appendChild(div);
+    }
+
+    let variantCounter = 1;
+    function addVariantRow() {
+      const div = document.createElement('div');
+      div.className = 'variant-box';
+      div.innerHTML = `
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <strong>Варіант #${variantCounter++}</strong>
+          <button type="button" class="btn btn-danger" style="padding:2px 6px;" onclick="this.closest('.variant-box').remove()">Видалити</button>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>SKU варіанта</label>
+            <input type="text" class="var-sku" placeholder="TSH-BLK-L">
+          </div>
+          <div class="form-group">
+            <label>Ціна (якщо інша)</label>
+            <input type="number" step="0.01" min="0" class="var-price" placeholder="Порожньо = базова">
+          </div>
+          <div class="form-group">
+            <label>Залишок (шт)</label>
+            <input type="number" min="0" class="var-qty" value="0">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Колір</label>
+            <input type="text" class="var-color" placeholder="Чорний">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Розмір / Об'єм</label>
+            <input type="text" class="var-size" placeholder="L">
+          </div>
+        </div>
+      `;
+      document.getElementById('variantsContainer').appendChild(div);
+    }
+
+    function buildProduct() {
+      const catRaw = document.getElementById('categoryPath').value
+        .split(',').map(s => s.trim()).filter(Boolean);
+      const gallery = document.getElementById('galleryImages').value
+        .split('\n').map(s => s.trim()).filter(Boolean);
+
+      const attributes = {};
+      document.querySelectorAll('#attributesContainer .dynamic-row').forEach(row => {
+        const key = row.querySelector('.attr-key').value.trim();
+        const value = row.querySelector('.attr-val').value.trim();
+        if (key && value) attributes[key] = value;
+      });
+
+      const variants = [];
+      const prodId = document.getElementById('id').value.trim();
+      document.querySelectorAll('#variantsContainer .variant-box').forEach((box, idx) => {
+        const varSku = box.querySelector('.var-sku').value.trim();
+        const varPrice = box.querySelector('.var-price').value;
+        const varQty = parseInt(box.querySelector('.var-qty').value, 10);
+        const varColor = box.querySelector('.var-color').value.trim();
+        const varSize = box.querySelector('.var-size').value.trim();
+        const varAttrs = {};
+        if (varColor) varAttrs.color = varColor;
+        if (varSize) varAttrs.size = varSize;
+
+        variants.push({
+          variant_id: `var_${prodId.replace(/^prod_/,'')}_${idx + 1}`,
+          sku: varSku || `${document.getElementById('sku').value}-V${idx + 1}`,
+          attributes: varAttrs,
+          price_override: varPrice ? parseFloat(varPrice) : null,
+          quantity: Number.isFinite(varQty) ? varQty : 0
+        });
+      });
+
+      return {
+        id: prodId || null,
+        sku: document.getElementById('sku').value.trim(),
+        gtin: document.getElementById('gtin').value.trim() || null,
+        title: document.getElementById('title').value.trim(),
+        slug: document.getElementById('slug').value.trim(),
+        brand: document.getElementById('brand').value.trim() || null,
+        category: {
+          id: "cat_" + Math.floor(10 + Math.random() * 90),
+          name: catRaw.length ? catRaw[catRaw.length - 1] : "Загальна",
+          path: catRaw
+        },
+        description: {
+          short: document.getElementById('descShort').value.trim(),
+          full: document.getElementById('descFull').value.trim()
+        },
+        pricing: {
+          base_price: parseFloat(document.getElementById('basePrice').value) || 0,
+          sale_price: document.getElementById('salePrice').value ? parseFloat(document.getElementById('salePrice').value) : null,
+          cost_price: document.getElementById('costPrice').value ? parseFloat(document.getElementById('costPrice').value) : null,
+          tax_rate: parseFloat(document.getElementById('taxRate').value) || 0
+        },
+        inventory: {
+          status: document.getElementById('invStatus').value,
+          quantity: parseInt(document.getElementById('invQty').value, 10) || 0,
+          track_quantity: document.getElementById('trackQty').checked,
+          allow_backorder: document.getElementById('allowBackorder').checked
+        },
+        shipping: {
+          weight_grams: parseInt(document.getElementById('weight').value, 10) || 0,
+          dimensions_cm: {
+            length: parseFloat(document.getElementById('dimL').value) || 0,
+            width: parseFloat(document.getElementById('dimW').value) || 0,
+            height: parseFloat(document.getElementById('dimH').value) || 0
+          }
+        },
+        media: {
+          main_image: document.getElementById('mainImage').value.trim() || null,
+          gallery: gallery
+        },
+        attributes: attributes,
+        variants: variants,
+        tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(Boolean),
+        is_active: document.getElementById('isActive').checked,
+        created_at: new Date().toISOString()
+      };
+    }
+
+    document.getElementById('productForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submitBtn');
+      const status = document.getElementById('responseStatus');
+      const payload = buildProduct();
+      document.getElementById('jsonOutput').textContent = JSON.stringify(payload, null, 2);
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Створення...';
+      status.textContent = '';
+      status.className = '';
+
+      try {
+        const res = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        let responseBody = text;
+        try { responseBody = JSON.stringify(JSON.parse(text), null, 2); } catch (_) {}
+
+        document.getElementById('jsonOutput').textContent =
+          `Статус: ${res.status} ${res.statusText}\n\n${responseBody}`;
+        status.textContent = res.ok ? 'Товар успішно створено.' : 'Помилка при створенні товару.';
+        status.className = res.ok ? 'success' : 'error';
+      } catch (error) {
+        status.textContent = 'Не вдалося надіслати запит: ' + error.message;
+        status.className = 'error';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Створити товар';
+      }
+    });
+
+    function copyJSON() {
+      const text = document.getElementById('jsonOutput').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'Скопійовано!';
+        setTimeout(() => btn.textContent = 'Копіювати', 2000);
+      });
+    }
+  </script>
+</body>
+</html>
