@@ -1,5 +1,20 @@
 {
   "name": "s",
+  "main": "src/index.js",
   "compatibility_date": "2026-11-28",
-  "assets": { "directory": "." }
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shop-db",
+      "database_id": "02cde2b9-3a60-417a-9d91-b2d1a8a8d6af"
+    }
+  ]
 }
+
