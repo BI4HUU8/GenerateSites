@@ -100,7 +100,6 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Адмінка — тест</h1>
         <a class="logo" href="admin.html" aria-label="Головна сторінка">
             <h1>Генератор сайту</h1>
         </a>
@@ -111,6 +110,7 @@
             <a href="index.html">Index</a>
             <a href="admin2.html">admin2</a>
         </nav>
+  <h1>Адмінка — тест</h1>
   <div class="sub">Генерує сторінку й оновлює її в репозиторії. Cloudflare задеплоїть автоматично після коміту.</div>
 
   <div class="grid">
@@ -120,21 +120,21 @@
         <div class="row">
           <div>
             <label for="owner">GitHub owner</label>
-            <input id="owner" placeholder="be4huu" autocomplete="off">
+            <input value="BI4HUU8" id="owner" placeholder="be4huu" autocomplete="off">
           </div>
           <div>
             <label for="repo">Репозиторій</label>
-            <input id="repo" placeholder="my-site" autocomplete="off">
+            <input value="shop" id="repo" placeholder="my-site" autocomplete="off">
           </div>
         </div>
         <div class="row">
           <div>
             <label for="branch">Гілка</label>
-            <input id="branch" value="main" autocomplete="off">
+            <input value="main" id="branch" autocomplete="off">
           </div>
           <div>
             <label for="path">Шлях до файлу</label>
-            <input id="path" value="public/test.html" autocomplete="off">
+            <input value="index.html" id="path" autocomplete="off">
           </div>
         </div>
         <label for="token">GitHub token (fine-grained, Contents: Read and write)</label>
@@ -144,7 +144,7 @@
         <details style="margin-top:14px">
           <summary>Адреса сайту (для посилання після оновлення)</summary>
           <label for="siteUrl">URL</label>
-          <input id="siteUrl" placeholder="https://my-site.be4huu.workers.dev">
+          <input value="https://shop.be4huu.workers.dev" id="siteUrl" placeholder="https://my-site.be4huu.workers.dev">
         </details>
 
         <div class="actions">
